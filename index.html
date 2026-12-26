@@ -84,6 +84,12 @@
   .recent .when { font-size: 12px; color: var(--soft); white-space: nowrap; }
   .share { width: 100%; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 11px; font-weight: 700; font-size: 14px; }
   .share:hover { background: var(--ink); color: #fff; }
+  /* phones: title and description sit above the brain at full size; the brain is cropped to its clusters and its labels are enlarged */
+  #mhead { padding: 22px 20px 4px; }
+  #mhead h1 { margin: 0; font-size: 40px; line-height: 1; }
+  #mhead p { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+  .stage.narrow .hub { transform: translate(-50%, -50%) scale(1.9); }
+  aside.narrow .s-brain { order: -1; }
 
   .overlay { position: fixed; inset: 0; background: rgba(20,22,34,.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
   .sheet { background: #fff; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; align-items: center; max-height: 100%; }
@@ -103,6 +109,7 @@
 <body>
 <div class="app">
   <div class="main">
+    <header id="mhead" hidden></header>
     <div class="stage-wrap" id="wrap"><div class="stage" id="stage"></div><div id="cardLayer"></div></div>
     <div id="slot"></div>
   </div>
@@ -361,9 +368,13 @@ function renderStage() {
       <span class="dot" style="background:${on ? m.color : '#c9cdd9'}"></span><span class="name" style="color:${on ? m.color : '#8b90a3'}">${m.short}</span></button>`;
   });
 
-  html += `<div style="position:absolute;left:36px;top:28px">
+  const TAG = 'Every topic you study lights a neuron.';
+  if (!narrow) html += `<div style="position:absolute;left:36px;top:28px">
     <h1 class="serif" style="margin:0;font-size:44px;line-height:1">Spark</h1>
-    <p style="margin:6px 0 0;font-size:14px;color:var(--muted)">Every topic you study lights a neuron.</p></div>`;
+    <p style="margin:6px 0 0;font-size:14px;color:var(--muted)">${TAG}</p></div>`;
+  $('mhead').hidden = !narrow;
+  $('mhead').innerHTML = narrow ? `<h1 class="serif">Spark</h1><p>${TAG}</p>` : '';
+  $('stage').classList.toggle('narrow', narrow);
 
   const card = renderCard();
   if (narrow) { $('stage').innerHTML = html; $('cardLayer').innerHTML = ''; $('slot').innerHTML = card; }
@@ -462,6 +473,7 @@ function renderCard() {
 }
 
 function renderSide() {
+  $('side').classList.toggle('narrow', narrow);
   const lit = s.history.filter(h => h.status === 'done');
   const set = new Set(lit.map(h => h.name));
   const st = streak(), links = madeLinks(set).length;
@@ -489,20 +501,33 @@ function renderSide() {
       <div class="seg"><button data-span="day" aria-pressed="${s.span === 'day'}">A day</button><button data-span="week" aria-pressed="${s.span === 'week'}">A week</button></div>
       <p class="note" style="margin:8px 0 0">Applies to the next topic you fire.</p>
     </div>
-    <div>
+    <div class="s-brain">
       <div class="label">YOUR BRAIN</div>
       <div style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span class="serif" style="font-size:64px;line-height:1">${set.size}</span>
       <span style="font-size:14px;color:var(--muted)">of ${TOPICS.length} neurons lit</span></div>
       <div class="note" style="margin-top:2px">${st ? `${st}-day streak` : 'Study a topic today to start a streak'} · ${links} ${links === 1 ? 'link' : 'links'} made</div>
+      <button class="share" data-action="share" style="margin-top:14px">Share my brain</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:9px">${bars}</div>
     <div class="recent"><div class="label" style="padding:0 0 4px">RECENTLY</div>${recent}</div>
-    <button class="share" data-action="share">Share my brain</button>
     <p class="note" style="margin:auto 0 0;font-size:12px">Tap a lit neuron to see your note and its links. When you've studied two related topics, a link appears between them. Tap an area name to leave it out of the draw. Everything is saved in this browser only.</p>`;
 }
 
+// the area the clusters actually cover, plus room for enlarged labels; phones show only this
+const BOX = (() => {
+  const xs = [], ys = [];
+  for (const g of Object.values(GEO)) { xs.push(g.hx - 100, g.hx + 100); ys.push(g.hy - 30); for (const p of Object.values(g.pts)) { xs.push(p.x); ys.push(p.y); } }
+  const x0 = Math.max(0, Math.min(...xs) - 12), y0 = Math.max(0, Math.min(...ys) - 12);
+  return { x0, y0, w: Math.min(W, Math.max(...xs) + 12) - x0, h: Math.min(H, Math.max(...ys) + 12) - y0 };
+})();
 function fit() {
   const wrap = $('wrap');
+  if (narrow) {
+    const scale = Math.min(1, wrap.clientWidth / BOX.w);
+    $('stage').style.transform = `scale(${scale}) translate(${-BOX.x0}px, ${-BOX.y0}px)`;
+    wrap.style.height = Math.round(BOX.h * scale) + 'px';
+    return;
+  }
   const scale = Math.min(1, wrap.clientWidth / W);
   $('stage').style.transform = `scale(${scale})`;
   wrap.style.height = Math.round(H * scale) + 'px';

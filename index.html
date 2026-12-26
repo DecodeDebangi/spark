@@ -25,7 +25,7 @@
   .app { max-width: 1640px; margin: 0 auto; display: flex; flex-wrap: wrap; min-height: 100vh; }
   .main { flex: 999 1 560px; min-width: 0; }
   .stage-wrap { position: relative; overflow: hidden; }
-  .stage { position: absolute; left: 0; top: 0; width: 1280px; height: 900px; transform-origin: 0 0; }
+  .stage { position: absolute; left: 0; top: 0; width: 1440px; height: 1000px; transform-origin: 0 0; }
   #cardLayer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; }
   aside { flex: 1 1 300px; max-width: 100%; background: #fff; border-left: 1px solid var(--line); padding: 30px; display: flex; flex-direction: column; gap: 24px; }
   @media (min-width: 1000px) { aside { max-width: 340px; } }
@@ -121,12 +121,16 @@ const META = {
   'Body':                    { short: 'BODY', label: 'Body', color: '#15803d' },
   'Story & attention':       { short: 'STORY', label: 'Story', color: '#c026d3' },
   'World & power':           { short: 'WORLD', label: 'World', color: '#1d4ed8' },
+  'Maths & puzzles':         { short: 'MATHS', label: 'Maths', color: '#0891b2' },
   'Food science':            { short: 'FOOD', label: 'Food', color: '#65a30d' },
   'History & civilisations': { short: 'HISTORY', label: 'History', color: '#7c4a1e' },
+  'Logic & clear thinking':  { short: 'LOGIC', label: 'Logic', color: '#9f1239' },
   'Space':                   { short: 'SPACE', label: 'Space', color: '#3730a3' },
-  'Money & systems':         { short: 'MONEY', label: 'Money', color: '#a16207' },
+  'Language & words':        { short: 'LANGUAGE', label: 'Language', color: '#d97706' },
   'Science & nature':        { short: 'SCIENCE', label: 'Science', color: '#0f766e' },
+  'Money & systems':         { short: 'MONEY', label: 'Money', color: '#a16207' },
   'Big ideas':               { short: 'BIG IDEAS', label: 'Big ideas', color: '#7e3fc0' },
+  'Law, ethics & society':   { short: 'LAW', label: 'Law', color: '#44403c' },
   'India deep cuts':         { short: 'INDIA', label: 'India', color: '#dc2626' },
   'Art & design':            { short: 'ART', label: 'Art', color: '#52607a' },
   'Odd but gripping':        { short: 'ODD', label: 'Odd', color: '#be185d' },
@@ -151,7 +155,14 @@ function load() {
 }
 let s = load();
 s.areas = s.areas.filter(a => AREAS.includes(a));
-if (!s.areaList) { s.areas = [...new Set([...s.areas, ...AREAS.filter(a => !['Mind & behaviour', 'Body', 'World & power', 'Money & systems', 'Big ideas', 'Odd but gripping'].includes(a))])]; s.areaList = AREAS.length; } // new areas start switched on
+// new areas start switched on: areaList remembers which areas this browser has already seen
+{
+  const V1 = ['Mind & behaviour', 'Body', 'World & power', 'Money & systems', 'Big ideas', 'Odd but gripping'];
+  const V4 = [...V1, 'How tech works', 'Story & attention', 'Food science', 'History & civilisations', 'India deep cuts', 'Science & nature', 'Art & design', 'Space'];
+  const seen = Array.isArray(s.areaList) ? s.areaList : s.areaList ? V4 : V1;
+  s.areas = [...new Set([...s.areas, ...AREAS.filter(a => !seen.includes(a))])];
+  s.areaList = [...AREAS];
+}
 const save = () => localStorage.setItem(KEY, JSON.stringify(s));
 // noteFor: topic whose note is being written; view: lit topic being looked at; formed: links made by the last topic
 let ui = { firing: false, confirmSkip: false, justLit: null, note: '', noteFor: null, draft: '', formed: [], drawLinks: [], view: null };
@@ -162,7 +173,7 @@ const doneEntry = name => s.history.find(h => h.status === 'done' && h.name === 
 const madeLinks = lit => LINKS.filter(l => lit.has(l.a) && lit.has(l.b));
 
 // ---------- geometry: one cluster per area, one neuron per topic ----------
-const W = 1280, H = 900, CX = 640, CY = 470, RX = 530, RY = 330;
+const W = 1440, H = 1000, CX = 720, CY = 520, RX = 610, RY = 380;
 const GEO = {};
 const POS = {};
 (function build() {
@@ -179,7 +190,7 @@ const POS = {};
     const px = -dy / len, py = dx / len, sg = i % 2 ? 1 : -1;
     const trunk = `M${hx} ${hy} C${Math.round(hx + dx * .35 + px * 46 * sg)} ${Math.round(hy + dy * .35 + py * 46 * sg)} ${Math.round(hx + dx * .7 - px * 24 * sg)} ${Math.round(hy + dy * .7 - py * 24 * sg)} ${CX} ${CY}`;
     const names = window.TOPIC_AREAS[area].map(t => t[0]);
-    const rings = [[8, 42], [11, 62], [99, 82]];
+    const rings = [[8, 40], [12, 58], [99, 76]];
     const pts = {};
     let k = 0;
     for (const [count, r] of rings) {
@@ -565,11 +576,11 @@ async function makeImage() {
   const areaCounts = AREAS.map(area => window.TOPIC_AREAS[area].filter(t => lit.has(t[0])).length), areaTop = Math.max(1, ...areaCounts);
   AREAS.forEach((area, i) => {
     const m = META[area], n = areaCounts[i];
-    const col = i % 2, row = Math.floor(i / 2), bx = 88 + col * 470, by = 1392 + row * 64;
+    const col = i % 3, row = Math.floor(i / 3), bx = 88 + col * 312, by = 1392 + row * 66, bw = 276; // 3 columns so 18 areas fit above the footer
     x.fillStyle = m.color; x.font = `600 27px ${SANS}`; x.fillText(m.label, bx, by);
-    x.fillStyle = '#6a6f85'; x.font = `500 28px ${SANS}`; x.font = `500 25px ${SANS}`; x.textAlign = 'right'; x.fillText(String(n), bx + 410, by); x.textAlign = 'left';
-    x.fillStyle = '#e6e8f0'; x.beginPath(); x.roundRect(bx, by + 14, 410, 10, 5); x.fill();
-    if (n) { x.fillStyle = m.color; x.beginPath(); x.roundRect(bx, by + 14, Math.max(10, 410 * n / areaTop), 10, 5); x.fill(); }
+    x.fillStyle = '#6a6f85'; x.font = `500 25px ${SANS}`; x.textAlign = 'right'; x.fillText(String(n), bx + bw, by); x.textAlign = 'left';
+    x.fillStyle = '#e6e8f0'; x.beginPath(); x.roundRect(bx, by + 14, bw, 10, 5); x.fill();
+    if (n) { x.fillStyle = m.color; x.beginPath(); x.roundRect(bx, by + 14, Math.max(10, bw * n / areaTop), 10, 5); x.fill(); }
   });
   x.fillStyle = '#8b90a3'; x.font = `500 26px ${SANS}`; x.fillText('One topic at a time. Studied on my own.', 88, 1876);
   return new Promise(r => cv.toBlob(r, 'image/png'));

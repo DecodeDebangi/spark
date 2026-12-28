@@ -1,5 +1,5 @@
 // Spark offline cache: serve from the cache straight away, refresh it in the background.
-const CACHE = 'spark-v8';
+const CACHE = 'spark-v9';
 const SHELL = ['./', 'index.html', 'topics.js', 'links.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

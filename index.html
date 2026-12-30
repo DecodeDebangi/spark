@@ -89,6 +89,7 @@
   #mhead h1 { margin: 0; font-size: 40px; line-height: 1; }
   #mhead p { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
   .stage.narrow .hub { transform: translate(-50%, -50%) scale(2.1); }
+  .stage.narrow { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   aside.narrow .s-brain { order: -1; }
 
   .overlay { position: fixed; inset: 0; background: rgba(20,22,34,.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
@@ -241,8 +242,9 @@ function buildLayout({ W, H, CX, CY, RX, RY, ls, fy }) {
   // the area the clusters actually cover, plus room for enlarged labels; phones show only this
   const xs = [], ys = [];
   for (const [area, g] of Object.entries(GEO)) { const half = (META[area].short.length * 7.5 + 44) / 2 * NARROW_LABEL; xs.push(g.hx - half, g.hx + half); ys.push(g.hy - 30); for (const p of Object.values(g.pts)) { xs.push(p.x); ys.push(p.y); } }
-  const x0 = Math.max(0, Math.min(...xs) - 12), y0 = Math.max(0, Math.min(...ys) - 12);
-  const BOX = { x0, y0, w: Math.min(W, Math.max(...xs) + 12) - x0, h: Math.min(H, Math.max(...ys) + 12) - y0 };
+  const PX = 34; // side margin, so the widest labels don't touch the screen edge
+  const x0 = Math.max(0, Math.min(...xs) - PX), y0 = Math.max(0, Math.min(...ys) - 12);
+  const BOX = { x0, y0, w: Math.min(W, Math.max(...xs) + PX) - x0, h: Math.min(H, Math.max(...ys) + 12) - y0 };
   return { W, H, CX, CY, GEO, POS, links, BOX };
 }
 const LAYOUTS = { wide: buildLayout(WIDE), tall: buildLayout(TALL) };
@@ -649,9 +651,22 @@ async function openShare() {
 }
 
 // ---------- events ----------
+// On phones a lit neuron is only a few pixels wide, so a tap opens the closest lit one nearby.
+// Over an area label the tap has to be closer, so the label can still switch its area.
+function nearLit(e, onTarget) {
+  const reach = onTarget ? 12 : 26;
+  let best = null, bestD = reach;
+  for (const el of document.querySelectorAll('#stage .neuron.lit')) {
+    const r = el.getBoundingClientRect();
+    const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    if (d < bestD) { bestD = d; best = el; }
+  }
+  return best;
+}
 document.addEventListener('click', e => {
   if (e.target.classList?.contains('overlay')) { $('modal').innerHTML = ''; return; }
-  const t = e.target.closest('[data-action],[data-area],[data-span],[data-view]');
+  let t = e.target.closest('[data-action],[data-area],[data-span],[data-view]');
+  if (narrow && !t?.dataset?.view && e.target.closest('#stage')) t = nearLit(e, t) || t;
   if (!t) return;
   if (t.dataset.view) { if (ui.noteFor) return; ui.view = t.dataset.view; ui.confirmSkip = false; render(); if (narrow) $('slot').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
   if (t.dataset.span) { s.span = t.dataset.span; save(); renderSide(); return; }
